@@ -139,10 +139,15 @@ func main() {
 			"message": "API Running",
 		})
 	})
-	fmt.Println("Server running di localhost:" + config.Port)
+	if config.Port == "" {
+		config.Port = "8080"
+	}
 
-	err = http.ListenAndServe(":"+config.Port, nil)
+	addr := "0.0.0.0:" + config.Port
+	fmt.Println("Server running di", addr)
+
+	err = http.ListenAndServe(addr, nil)
 	if err != nil {
-		fmt.Println("Gagal running server")
+		log.Fatal("gagal running server:", err)
 	}
 }
