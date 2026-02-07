@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"kasir-api/models"
 	"kasir-api/services"
 	"net/http"
@@ -30,7 +31,9 @@ func (h *ProductHandler) HandleProduct(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *ProductHandler) GetAll(w http.ResponseWriter, r *http.Request) {
-	products, err := h.service.GetAll()
+	name := r.URL.Query().Get("name")
+	fmt.Println(name)
+	products, err := h.service.GetAll(name)
 	if err != nil {
 		http.Error(w, "Failed to retrieve products", http.StatusInternalServerError)
 		return
@@ -42,14 +45,22 @@ func (h *ProductHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 
 // Create handles POST /api/produk
 func (h *ProductHandler) Create(w http.ResponseWriter, r *http.Request) {
-	var product models.Product // Adjust type if Product is defined elsewhere
+	var product models.Product
+
 	if err := json.NewDecoder(r.Body).Decode(&product); err != nil {
 		http.Error(w, "Invalid request payload", http.StatusBadRequest)
 		return
 	}
+
+	// VALIDASI PENTING
+	if product.CategoryID == 0 {
+		http.Error(w, "category_id wajib diisi", http.StatusBadRequest)
+		return
+	}
+
 	err := h.service.Create(&product)
 	if err != nil {
-		http.Error(w, "Failed to create product", http.StatusInternalServerError)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
@@ -87,7 +98,7 @@ func (h *ProductHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
+	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(product)
 }
 
